@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bulletin</title>
+  <link rel="stylesheet" href="css/vendor/bootstrap.min.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <nav class="navbar navbar-expand navbar-dark bg-dark mb-4">
+    <div class="container">
+      <a class="navbar-brand" href="index.html">Bulletin Board</a>
+      <div class="d-flex">
+        <a class="btn btn-outline-light" href="new.html">New Bulletin</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container pb-5">
+    <p id="not-found" class="text-danger d-none">Bulletin not found.</p>
+
+    <div id="detail-content">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div>
+          <h1 class="h3 mb-1" id="bulletin-title"></h1>
+          <span id="status-badge" class="badge"></span>
+        </div>
+        <div class="d-flex gap-2">
+          <button id="publish-btn" type="button" class="btn btn-primary btn-sm d-none">Publish</button>
+          <a id="edit-link" href="#" class="btn btn-outline-secondary btn-sm">Edit</a>
+          <button id="delete-btn" type="button" class="btn btn-outline-danger btn-sm">Delete</button>
+        </div>
+      </div>
+
+      <dl class="row">
+        <dt class="col-sm-3">Published</dt>
+        <dd class="col-sm-9" id="published-date"></dd>
+        <dt class="col-sm-3">Expires</dt>
+        <dd class="col-sm-9" id="expiration-date"></dd>
+      </dl>
+
+      <img id="bulletin-image" alt="" class="img-fluid rounded mb-3 d-none" style="max-height: 400px" />
+
+      <p id="bulletin-body" class="bulletin-body"></p>
+
+      <a href="index.html">&larr; Back to list</a>
+    </div>
+  </div>
+
+  <div id="delete-modal" class="modal d-none" tabindex="-1">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Delete bulletin?</h5>
+        </div>
+        <div class="modal-body">
+          <p id="delete-confirm-text"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancel-delete-btn" class="btn btn-secondary">Cancel</button>
+          <button type="button" id="confirm-delete-btn" class="btn btn-danger">Delete</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="delete-backdrop" class="modal-backdrop d-none"></div>
+
+  <script type="module" src="js/detail.js"></script>
+</body>
+</html>

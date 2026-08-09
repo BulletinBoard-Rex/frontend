@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Edit Bulletin</title>
+  <link rel="stylesheet" href="css/vendor/bootstrap.min.css" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <nav class="navbar navbar-expand navbar-dark bg-dark mb-4">
+    <div class="container">
+      <a class="navbar-brand" href="index.html">Bulletin Board</a>
+      <div class="d-flex">
+        <a class="btn btn-outline-light" href="new.html">New Bulletin</a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container pb-5">
+    <h1 class="h3 mb-3" id="form-heading">Edit Bulletin</h1>
+
+    <p id="not-found" class="text-danger d-none">Bulletin not found.</p>
+
+    <form id="bulletin-form">
+      <div id="error-alert" class="alert alert-danger d-none"></div>
+
+      <div class="mb-3">
+        <label class="form-label" for="title">Title</label>
+        <input id="title" class="form-control" />
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="body">Body</label>
+        <textarea id="body" class="form-control" rows="6"></textarea>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="expirationDate">Expiration Date</label>
+        <input id="expirationDate" type="date" class="form-control" style="max-width: 220px" />
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="image">Image</label>
+        <input id="image" type="file" accept="image/*" class="form-control" />
+        <img id="image-preview" alt="Preview" class="img-thumbnail mt-2 d-none" style="max-height: 160px" />
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="button" id="save-draft-btn" class="btn btn-outline-secondary">Save as Draft</button>
+        <button type="button" id="publish-btn" class="btn btn-primary">Publish</button>
+        <button type="button" id="cancel-btn" class="btn btn-link">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  <script type="module" src="js/form.js"></script>
+</body>
+</html>
