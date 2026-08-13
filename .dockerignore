@@ -1,0 +1,8 @@
+node_modules
+vanilla/tests
+test-results
+playwright-report
+.git
+.github
+.claude
+*.md
