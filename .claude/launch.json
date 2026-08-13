@@ -2,12 +2,6 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "bulletin-board-dev",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
-      "port": 5173
-    },
-    {
       "name": "bulletin-board-vanilla",
       "runtimeExecutable": "node",
       "runtimeArgs": ["vanilla/server.js"],
