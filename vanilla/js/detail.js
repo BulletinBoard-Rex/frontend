@@ -1,87 +1,96 @@
-import { STATUS, deleteBulletin, getBulletinById, isExpired, publishBulletin } from './bulletins.js'
+import { deleteBulletin, getBulletin, publishBulletin, toAbsoluteImageUrl } from './api.js'
 import { formatDate, getQueryParam } from './utils.js'
 
 const id = getQueryParam('id')
-let bulletin = getBulletinById(id)
+let bulletin = null
 
-const notFoundEl = document.getElementById('not-found')
-const contentEl = document.getElementById('detail-content')
-const publishBtn = document.getElementById('publish-btn')
-const editLink = document.getElementById('edit-link')
-const deleteBtn = document.getElementById('delete-btn')
-const deleteModal = document.getElementById('delete-modal')
-const deleteBackdrop = document.getElementById('delete-backdrop')
-const cancelDeleteBtn = document.getElementById('cancel-delete-btn')
-const confirmDeleteBtn = document.getElementById('confirm-delete-btn')
-const deleteConfirmText = document.getElementById('delete-confirm-text')
+const $notFound = $('#not-found')
+const $content = $('#detail-content')
+const $publishBtn = $('#publish-btn')
+const $editLink = $('#edit-link')
+const $deleteBtn = $('#delete-btn')
+const $deleteModal = $('#delete-modal')
+const $deleteBackdrop = $('#delete-backdrop')
+const $cancelDeleteBtn = $('#cancel-delete-btn')
+const $confirmDeleteBtn = $('#confirm-delete-btn')
+const $deleteConfirmText = $('#delete-confirm-text')
 
 function renderStatusBadge() {
-  const badge = document.getElementById('status-badge')
-  if (bulletin.status === STATUS.DRAFT) {
-    badge.className = 'badge text-bg-secondary'
-    badge.textContent = 'Draft'
-  } else if (isExpired(bulletin)) {
-    badge.className = 'badge text-bg-danger'
-    badge.textContent = 'Expired'
+  const $badge = $('#status-badge')
+  if (bulletin.status === 'DRAFT') {
+    $badge.attr('class', 'badge text-bg-secondary').text('Draft')
+  } else if (bulletin.expired) {
+    $badge.attr('class', 'badge text-bg-danger').text('Expired')
   } else {
-    badge.className = 'badge text-bg-success'
-    badge.textContent = 'Published'
+    $badge.attr('class', 'badge text-bg-success').text('Published')
   }
 }
 
 function render() {
   if (!bulletin) {
-    notFoundEl.classList.remove('d-none')
-    contentEl.classList.add('d-none')
+    $notFound.removeClass('d-none')
+    $content.addClass('d-none')
     return
   }
 
-  notFoundEl.classList.add('d-none')
-  contentEl.classList.remove('d-none')
+  $notFound.addClass('d-none')
+  $content.removeClass('d-none')
 
   document.title = `${bulletin.title} - Bulletin Board`
-  document.getElementById('bulletin-title').textContent = bulletin.title
+  $('#bulletin-title').text(bulletin.title)
   renderStatusBadge()
 
-  document.getElementById('published-date').textContent = formatDate(bulletin.publishedAt)
-  document.getElementById('expiration-date').textContent = formatDate(bulletin.expirationDate)
-  document.getElementById('bulletin-body').textContent = bulletin.body
+  $('#published-date').text(formatDate(bulletin.publishedAt))
+  $('#expiration-date').text(formatDate(bulletin.expirationDate))
+  $('#bulletin-body').text(bulletin.body)
 
-  const image = document.getElementById('bulletin-image')
-  if (bulletin.imageDataUrl) {
-    image.src = bulletin.imageDataUrl
-    image.classList.remove('d-none')
+  const $image = $('#bulletin-image')
+  if (bulletin.imageUrl) {
+    $image.attr('src', toAbsoluteImageUrl(bulletin.imageUrl)).removeClass('d-none')
   } else {
-    image.classList.add('d-none')
+    $image.addClass('d-none')
   }
 
-  publishBtn.classList.toggle('d-none', bulletin.status !== STATUS.DRAFT)
-  editLink.href = `edit.html?id=${encodeURIComponent(bulletin.id)}`
-  deleteConfirmText.textContent = `Are you sure you want to delete "${bulletin.title}"? This cannot be undone.`
+  $publishBtn.toggleClass('d-none', bulletin.status !== 'DRAFT')
+  $editLink.attr('href', `edit.html?id=${encodeURIComponent(bulletin.id)}`)
+  $deleteConfirmText.text(`Are you sure you want to delete "${bulletin.title}"? This cannot be undone.`)
 }
 
-publishBtn.addEventListener('click', () => {
-  bulletin = publishBulletin(id)
-  render()
+function load() {
+  getBulletin(id)
+    .done((data) => {
+      bulletin = data
+      render()
+    })
+    .fail(() => {
+      bulletin = null
+      render()
+    })
+}
+
+$publishBtn.on('click', () => {
+  publishBulletin(id).done((updated) => {
+    bulletin = updated
+    render()
+  })
 })
 
 function openDeleteModal() {
-  deleteModal.classList.remove('d-none')
-  deleteModal.classList.add('d-block')
-  deleteBackdrop.classList.remove('d-none')
+  $deleteModal.removeClass('d-none').addClass('d-block')
+  $deleteBackdrop.removeClass('d-none')
 }
 
 function closeDeleteModal() {
-  deleteModal.classList.add('d-none')
-  deleteModal.classList.remove('d-block')
-  deleteBackdrop.classList.add('d-none')
+  $deleteModal.addClass('d-none').removeClass('d-block')
+  $deleteBackdrop.addClass('d-none')
 }
 
-deleteBtn.addEventListener('click', openDeleteModal)
-cancelDeleteBtn.addEventListener('click', closeDeleteModal)
-confirmDeleteBtn.addEventListener('click', () => {
-  deleteBulletin(id)
-  window.location.href = 'index.html'
+$deleteBtn.on('click', openDeleteModal)
+$cancelDeleteBtn.on('click', closeDeleteModal)
+$confirmDeleteBtn.on('click', () => {
+  deleteBulletin(id).done(() => {
+    window.location.href = 'index.html'
+  })
 })
 
-render()
+load()
