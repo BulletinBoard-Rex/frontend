@@ -1,19 +1,19 @@
-import { createBulletin, getBulletinById, publishBulletin, updateBulletin } from './bulletins.js'
+import { createBulletin, getBulletin, publishBulletin, toAbsoluteImageUrl, updateBulletin } from './api.js'
 import { getQueryParam } from './utils.js'
 
 const id = getQueryParam('id')
 const isEdit = Boolean(id)
 
-const titleInput = document.getElementById('title')
-const bodyInput = document.getElementById('body')
-const expirationInput = document.getElementById('expirationDate')
-const imageInput = document.getElementById('image')
-const imagePreview = document.getElementById('image-preview')
-const errorAlert = document.getElementById('error-alert')
-const notFoundEl = document.getElementById('not-found')
-const formEl = document.getElementById('bulletin-form')
+const $title = $('#title')
+const $body = $('#body')
+const $expirationDate = $('#expirationDate')
+const $image = $('#image')
+const $imagePreview = $('#image-preview')
+const $errorAlert = $('#error-alert')
+const $notFound = $('#not-found')
+const $form = $('#bulletin-form')
 
-let imageDataUrl = null
+let selectedImageFile = null
 
 function todayPlusOneMonth() {
   const d = new Date()
@@ -21,90 +21,92 @@ function todayPlusOneMonth() {
   return d.toISOString().slice(0, 10)
 }
 
-function fileToDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result)
-    reader.onerror = reject
-    reader.readAsDataURL(file)
-  })
-}
-
-function showImagePreview(dataUrl) {
-  imagePreview.src = dataUrl
-  imagePreview.classList.remove('d-none')
+function showImagePreview(url) {
+  $imagePreview.attr('src', url).removeClass('d-none')
 }
 
 function init() {
   if (!isEdit) {
-    expirationInput.value = todayPlusOneMonth()
+    $expirationDate.val(todayPlusOneMonth())
     return
   }
 
-  const bulletin = getBulletinById(id)
-  if (!bulletin) {
-    notFoundEl.classList.remove('d-none')
-    formEl.classList.add('d-none')
-    return
-  }
-
-  titleInput.value = bulletin.title
-  bodyInput.value = bulletin.body
-  expirationInput.value = bulletin.expirationDate.slice(0, 10)
-  imageDataUrl = bulletin.imageDataUrl
-  if (imageDataUrl) showImagePreview(imageDataUrl)
+  getBulletin(id)
+    .done((bulletin) => {
+      $title.val(bulletin.title)
+      $body.val(bulletin.body)
+      $expirationDate.val(bulletin.expirationDate)
+      if (bulletin.imageUrl) {
+        showImagePreview(toAbsoluteImageUrl(bulletin.imageUrl))
+      }
+    })
+    .fail((xhr) => {
+      if (xhr.status === 404) {
+        $notFound.removeClass('d-none')
+        $form.addClass('d-none')
+      }
+    })
 }
 
 function validate() {
-  if (!titleInput.value.trim()) return 'Title is required.'
-  if (!expirationInput.value) return 'Expiration date is required.'
+  if (!$title.val().trim()) return 'Title is required.'
+  if (!$expirationDate.val()) return 'Expiration date is required.'
   return ''
 }
 
 function showError(message) {
-  errorAlert.textContent = message
-  errorAlert.classList.remove('d-none')
+  $errorAlert.text(message).removeClass('d-none')
 }
+
+$image.on('change', function () {
+  const file = this.files[0]
+  if (!file) return
+  selectedImageFile = file
+  const reader = new FileReader()
+  reader.onload = (e) => showImagePreview(e.target.result)
+  reader.readAsDataURL(file)
+})
 
 function saveBulletin() {
   const payload = {
-    title: titleInput.value.trim(),
-    body: bodyInput.value.trim(),
-    imageDataUrl,
-    expirationDate: expirationInput.value,
+    title: $title.val().trim(),
+    body: $body.val().trim(),
+    expirationDate: $expirationDate.val(),
+    image: selectedImageFile,
   }
   return isEdit ? updateBulletin(id, payload) : createBulletin(payload)
 }
 
-imageInput.addEventListener('change', async (e) => {
-  const file = e.target.files[0]
-  if (!file) return
-  imageDataUrl = await fileToDataUrl(file)
-  showImagePreview(imageDataUrl)
-})
-
-document.getElementById('save-draft-btn').addEventListener('click', () => {
+$('#save-draft-btn').on('click', () => {
   const validationError = validate()
   if (validationError) {
     showError(validationError)
     return
   }
-  const bulletin = saveBulletin()
-  window.location.href = `detail.html?id=${encodeURIComponent(bulletin.id)}`
+  saveBulletin()
+    .done((bulletin) => {
+      window.location.href = `detail.html?id=${encodeURIComponent(bulletin.id)}`
+    })
+    .fail(() => showError('Failed to save bulletin.'))
 })
 
-document.getElementById('publish-btn').addEventListener('click', () => {
+$('#publish-btn').on('click', () => {
   const validationError = validate()
   if (validationError) {
     showError(validationError)
     return
   }
-  const bulletin = saveBulletin()
-  publishBulletin(bulletin.id)
-  window.location.href = `detail.html?id=${encodeURIComponent(bulletin.id)}`
+  saveBulletin()
+    .then((bulletin) => publishBulletin(bulletin.id).then(() => bulletin))
+    .then(
+      (bulletin) => {
+        window.location.href = `detail.html?id=${encodeURIComponent(bulletin.id)}`
+      },
+      () => showError('Failed to publish bulletin.')
+    )
 })
 
-document.getElementById('cancel-btn').addEventListener('click', () => {
+$('#cancel-btn').on('click', () => {
   window.history.back()
 })
 

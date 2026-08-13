@@ -1,101 +1,85 @@
-import { STATUS, getAllBulletins, isExpired, paginate } from './bulletins.js'
+import { listBulletins } from './api.js'
 import { formatDate, getQueryParam } from './utils.js'
 
 const PAGE_SIZE = 10
 
 function buildStatusBadge(bulletin) {
-  const span = document.createElement('span')
-  if (bulletin.status === STATUS.DRAFT) {
-    span.className = 'badge text-bg-secondary'
-    span.textContent = 'Draft'
-  } else if (isExpired(bulletin)) {
-    span.className = 'badge text-bg-danger'
-    span.textContent = 'Expired'
+  const $badge = $('<span>').addClass('badge')
+  if (bulletin.status === 'DRAFT') {
+    $badge.addClass('text-bg-secondary').text('Draft')
+  } else if (bulletin.expired) {
+    $badge.addClass('text-bg-danger').text('Expired')
   } else {
-    span.className = 'badge text-bg-success'
-    span.textContent = 'Published'
+    $badge.addClass('text-bg-success').text('Published')
   }
-  return span
+  return $badge
 }
 
 function buildRow(bulletin) {
-  const tr = document.createElement('tr')
+  const $titleTd = $('<td>').append(
+    $('<a>')
+      .attr('href', `detail.html?id=${encodeURIComponent(bulletin.id)}`)
+      .text(bulletin.title)
+  )
+  const $statusTd = $('<td>').append(buildStatusBadge(bulletin))
+  const $publishedTd = $('<td>').text(formatDate(bulletin.publishedAt))
+  const $expiresTd = $('<td>').text(formatDate(bulletin.expirationDate))
 
-  const titleTd = document.createElement('td')
-  const link = document.createElement('a')
-  link.href = `detail.html?id=${encodeURIComponent(bulletin.id)}`
-  link.textContent = bulletin.title
-  titleTd.appendChild(link)
-
-  const statusTd = document.createElement('td')
-  statusTd.appendChild(buildStatusBadge(bulletin))
-
-  const publishedTd = document.createElement('td')
-  publishedTd.textContent = formatDate(bulletin.publishedAt)
-
-  const expiresTd = document.createElement('td')
-  expiresTd.textContent = formatDate(bulletin.expirationDate)
-
-  tr.append(titleTd, statusTd, publishedTd, expiresTd)
-  return tr
+  return $('<tr>').append($titleTd, $statusTd, $publishedTd, $expiresTd)
 }
 
 function buildPageItem(label, targetPage, { disabled = false, active = false } = {}) {
-  const li = document.createElement('li')
-  li.className = `page-item${disabled ? ' disabled' : ''}${active ? ' active' : ''}`
-  const a = document.createElement('a')
-  a.className = 'page-link'
-  a.href = `index.html?page=${targetPage}`
-  a.textContent = label
+  const $link = $('<a>')
+    .addClass('page-link')
+    .attr('href', `index.html?page=${targetPage}`)
+    .text(label)
   if (disabled) {
-    a.setAttribute('tabindex', '-1')
-    a.setAttribute('aria-disabled', 'true')
+    $link.attr('tabindex', '-1').attr('aria-disabled', 'true')
   }
-  li.appendChild(a)
-  return li
+
+  return $('<li>')
+    .addClass(`page-item${disabled ? ' disabled' : ''}${active ? ' active' : ''}`)
+    .append($link)
 }
 
 function renderPagination(page, totalPages) {
-  const nav = document.getElementById('pagination')
-  nav.innerHTML = ''
+  const $nav = $('#pagination')
+  $nav.empty()
   if (totalPages <= 1) return
 
-  const ul = document.createElement('ul')
-  ul.className = 'pagination justify-content-center'
-
-  ul.appendChild(buildPageItem('Previous', page - 1, { disabled: page === 1 }))
+  const $list = $('<ul>').addClass('pagination justify-content-center')
+  $list.append(buildPageItem('Previous', page - 1, { disabled: page === 1 }))
   for (let p = 1; p <= totalPages; p++) {
-    ul.appendChild(buildPageItem(String(p), p, { active: p === page }))
+    $list.append(buildPageItem(String(p), p, { active: p === page }))
   }
-  ul.appendChild(buildPageItem('Next', page + 1, { disabled: page === totalPages }))
+  $list.append(buildPageItem('Next', page + 1, { disabled: page === totalPages }))
 
-  nav.appendChild(ul)
+  $nav.append($list)
 }
 
 function render() {
-  const bulletins = getAllBulletins()
-  const requestedPage = parseInt(getQueryParam('page') || '1', 10)
-  const { items, page, totalPages } = paginate(bulletins, requestedPage, PAGE_SIZE)
+  const requestedPage = Math.max(1, parseInt(getQueryParam('page') || '1', 10))
+  const $tableWrapper = $('#table-wrapper')
+  const $emptyMessage = $('#empty-message')
+  const $tbody = $('#bulletin-rows')
 
-  const tableWrapper = document.getElementById('table-wrapper')
-  const emptyMessage = document.getElementById('empty-message')
-  const tbody = document.getElementById('bulletin-rows')
+  listBulletins(requestedPage - 1, PAGE_SIZE).done((response) => {
+    if (response.totalElements === 0) {
+      $tableWrapper.addClass('d-none')
+      $emptyMessage.removeClass('d-none')
+      return
+    }
 
-  if (bulletins.length === 0) {
-    tableWrapper.classList.add('d-none')
-    emptyMessage.classList.remove('d-none')
-    return
-  }
+    $tableWrapper.removeClass('d-none')
+    $emptyMessage.addClass('d-none')
 
-  tableWrapper.classList.remove('d-none')
-  emptyMessage.classList.add('d-none')
+    $tbody.empty()
+    response.content.forEach((bulletin) => {
+      $tbody.append(buildRow(bulletin))
+    })
 
-  tbody.innerHTML = ''
-  for (const bulletin of items) {
-    tbody.appendChild(buildRow(bulletin))
-  }
-
-  renderPagination(page, totalPages)
+    renderPagination(response.page + 1, response.totalPages)
+  })
 }
 
 render()
